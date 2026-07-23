@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Flowers for My Children</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600&family=Sacramento&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   ==== CONFIGURATION IS AT THE BOTTOM OF THE FILE (CONFIG) ====
+   ============================================================ */
+
+:root {
+  --bg-dark: #1b241b;
+  --bg-sage: #2a382a;
+  --accent-gold: #d4af37;
+  --paper-cream: #f4efe2;
+  --paper-shadow: #e2d9c5;
+  --text-dark: #2c3327;
+  --text-muted: #9ab098;
+  --glass-border: rgba(244, 239, 226, 0.15);
+  --shadow-deep: 0 20px 50px rgba(0,0,0,0.5);
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  margin: 0; padding: 0;
+  width: 100%; height: 100%;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  color: #f4efe2;
+  background: radial-gradient(circle at center, #2d3b2d 0%, var(--bg-dark) 100%);
+  overflow-x: hidden;
+  min-height: 100vh;
+}
+
+body::before {
+  content: "";
+  position: fixed; inset: 0;
+  background-image: radial-gradient(1.5px 1.5px at 20% 30%, rgba(244, 239, 226, 0.15), transparent),
+                    radial-gradient(1.5px 1.5px at 70% 60%, rgba(244, 239, 226, 0.10), transparent),
+                    radial-gradient(1px 1px at 40% 80%, rgba(244, 239, 226, 0.12), transparent);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.stage {
+  position: relative; z-index: 1;
+  min-height: 100vh;
+  display: none;
+  align-items: center; justify-content: center;
+  padding: 20px;
+}
+.stage.active { display: flex; }
+.fade-in { animation: fadeIn .8s cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+
+/* ---------- Glass Card Base ---------- */
+.glass-card {
+  background: rgba(35, 48, 35, 0.75);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-radius: 24px;
+  box-shadow: var(--shadow-deep);
+  width: 100%; max-width: 380px;
+  padding: 32px 24px;
+  text-align: center;
+}
+
+.eyebrow {
+  letter-spacing: 0.25em; text-transform: uppercase;
+  font-size: 10px; color: var(--accent-gold); opacity: 0.9;
+  margin: 0 0 8px 0; text-align: center;
+}
+
+/* ================= MUSIC TOGGLE ================= */
+#musicToggle {
+  position: fixed; top: 18px; right: 18px; z-index: 50;
+  width: 44px; height: 44px; border-radius: 50%;
+  background: rgba(244, 239, 226, 0.1); border: 1px solid var(--glass-border);
+  backdrop-filter: blur(10px);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; transition: transform .3s ease;
+}
+#musicToggle:hover { transform: scale(1.05); }
+#musicToggle .note { width: 14px; height: 14px; position: relative; }
+#musicToggle .note::before {
+  content: ""; position: absolute; left: 0; bottom: 0;
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--paper-cream);
+}
+#musicToggle .note::after {
+  content: ""; position: absolute; right: 2px; top: 0;
+  width: 2px; height: 13px; background: var(--paper-cream);
+}
+#musicToggle.playing .note { animation: floatNote 1s ease-in-out infinite alternate; }
+@keyframes floatNote { from { transform: translateY(0); } to { transform: translateY(-3px); } }
+
+/* ================= SCREEN 1 : PIN ================= */
+#pinScreen h1 { font-family: 'Playfair Display', serif; font-size: 26px; margin: 0 0 6px 0; color: var(--paper-cream); }
+#pinScreen .sub { font-size: 13px; color: var(--text-muted); margin-bottom: 24px; }
+
+.pin-dots { display: flex; justify-content: center; gap: 14px; margin-bottom: 12px; }
+.pin-dot {
+  width: 14px; height: 14px; border-radius: 50%;
+  border: 1.5px solid var(--accent-gold);
+  transition: all .2s ease;
+}
+.pin-dot.filled { background: var(--accent-gold); transform: scale(1.15); }
+
+.pin-container.shake { animation: shake .4s ease; }
+@keyframes shake {
+  10%,90%{ transform: translateX(-3px); }
+  20%,80%{ transform: translateX(5px); }
+  30%,50%,70%{ transform: translateX(-6px); }
+  40%,60%{ transform: translateX(6px); }
+}
+
+.keypad { margin-top: 24px; display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; }
+.key {
+  padding: 14px 0; border-radius: 14px; cursor: pointer;
+  background: rgba(244, 239, 226, 0.06); border: 1px solid rgba(244, 239, 226, 0.1);
+  font-size: 18px; font-weight: 500; user-select: none; color: var(--paper-cream);
+  transition: background .15s ease;
+}
+.key:active { background: rgba(244, 239, 226, 0.2); }
+.key.action { font-size: 11px; letter-spacing: 0.05em; color: var(--text-muted); }
+
+.error-msg { min-height: 16px; margin-top: 12px; font-size: 12px; color: #ff9ebb; }
+.clue-box {
+  margin-top: 16px; text-align: left; font-size: 12px; color: var(--paper-cream);
+  border-top: 1px dashed var(--glass-border); padding-top: 12px; display: none;
+}
+.clue-box.show { display: block; }
+
+/* ================= SCREEN 2 : LOADING ================= */
+.lock-orbit { width: 60px; height: 60px; margin: 0 auto 20px auto; position: relative; }
+.lock-orbit .ring {
+  position: absolute; inset: 0; border-radius: 50%;
+  border: 2px solid transparent; border-top-color: var(--accent-gold);
+  animation: spin 1s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ================= SCREEN 3 : ENVELOPE ================= */
+.envelope-wrap {
+  width: 260px; height: 180px; position: relative; margin: 20px auto 0 auto;
+  cursor: pointer; perspective: 1000px;
+}
+.envelope-body {
+  position: absolute; inset: 0; background: #232d23;
+  border: 1px solid var(--glass-border); border-radius: 8px;
+  box-shadow: var(--shadow-deep); overflow: hidden;
+}
+.envelope-pocket {
+  position: absolute; inset: 0;
+  clip-path: polygon(0 100%, 50% 45%, 100% 100%);
+  background: #1b241b; z-index: 3;
+}
+.envelope-flap {
+  position: absolute; inset: 0;
+  clip-path: polygon(0 0, 50% 55%, 100% 0);
+  background: #2e3d2e; transform-origin: top center;
+  transition: transform 0.8s ease; z-index: 4;
+}
+.envelope-wrap.opened .envelope-flap { transform: rotateX(180deg); z-index: 1; }
+
+/* Buttons */
+.btn-continue {
+  display: block; margin: 24px auto 0 auto; padding: 12px 28px;
+  border-radius: 25px; border: 1px solid var(--accent-gold);
+  background: rgba(212, 175, 55, 0.15); color: var(--paper-cream);
+  font-size: 13px; cursor: pointer;
+  transition: all .3s ease;
+}
+.btn-continue:hover { background: rgba(212, 175, 55, 0.3); transform: translateY(-2px); }
+
+/* ================= SCREEN 4 & 5 : VINTAGE TORN LETTER ================= */
+.paper-torn {
+  background: var(--paper-cream);
+  color: var(--text-dark);
+  padding: 32px 26px;
+  border-radius: 4px;
+  position: relative;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+  text-align: left;
+  max-width: 350px; margin: 0 auto;
+  /* Torn Paper Effect */
+  clip-path: polygon(
+    0% 2px, 5% 0px, 10% 3px, 15% 1px, 20% 4px, 25% 1px, 30% 3px, 35% 0px, 40% 3px, 45% 1px, 50% 4px, 55% 0px, 60% 3px, 65% 1px, 70% 4px, 75% 1px, 80% 3px, 85% 0px, 90% 3px, 95% 1px, 100% 3px,
+    100% calc(100% - 3px), 95% 100%, 90% calc(100% - 2px), 85% 100%, 80% calc(100% - 3px), 75% 100%, 70% calc(100% - 2px), 65% 100%, 60% calc(100% - 3px), 55% 100%, 50% calc(100% - 2px), 45% 100%, 40% calc(100% - 3px), 35% 100%, 30% calc(100% - 2px), 25% 100%, 20% calc(100% - 3px), 15% 100%, 10% calc(100% - 2px), 5% 100%, 0% calc(100% - 3px)
+  );
+}
+
+.paper-torn::before {
+  content: ""; position: absolute; inset: 0;
+  background: repeating-linear-gradient(0deg, transparent, transparent 27px, rgba(0,0,0,0.05) 28px);
+  pointer-events: none;
+}
+
+.paper-torn h3 {
+  font-family: 'Playfair Display', serif;
+  margin: 0 0 14px 0; font-size: 20px; color: #1a2218;
+  border-bottom: 1px solid rgba(0,0,0,0.1); padding-bottom: 6px;
+}
+
+.paper-torn p {
+  font-family: 'Playfair Display', serif;
+  font-size: 15px; line-height: 1.65; margin: 0 0 12px 0; color: #2c3327;
+}
+
+.paper-torn .handwriting {
+  font-family: 'Sacramento', cursive;
+  font-size: 26px; text-align: right; margin-top: 18px; color: #1a2218;
+}
+
+/* ================= SCREEN 6 : ARMY GREEN BOUQUET ================= */
+.bouquet-card {
+  background: rgba(30, 42, 30, 0.85);
+  border: 1px solid var(--glass-border);
+  border-radius: 20px; padding: 28px 22px;
+  max-width: 360px; margin: 0 auto; text-align: center;
+}
+
+.bouquet-card h2 {
+  font-family: 'Playfair Display', serif;
+  font-size: 24px; margin: 0 0 4px 0; font-style: italic; color: #ffffff;
+}
+
+.bouquet-card p.sub {
+  font-size: 12px; color: var(--text-muted); margin-bottom: 20px; line-height: 1.4;
+}
+
+.svg-bouquet-wrap {
+  width: 220px; height: 260px; margin: 0 auto;
+  filter: drop-shadow(0 15px 25px rgba(0,0,0,0.4));
+}
+
+.svg-bouquet-wrap svg {
+  width: 100%; height: 100%;
+  animation: floatBouquet 3s ease-in-out infinite alternate;
+}
+
+@keyframes floatBouquet {
+  from { transform: translateY(0); }
+  to { transform: translateY(-8px); }
+}
+
+.final-quote {
+  font-family: 'Playfair Display', serif;
+  font-style: italic; font-size: 13px; color: var(--paper-cream);
+  margin-top: 18px; line-height: 1.5;
+}
+</style>
+</head>
+<body>
+
+<button id="musicToggle" title="Music"><span class="note"></span></button>
+
+<section class="stage active" id="pinScreen">
+  <div class="glass-card fade-in">
+    <p class="eyebrow">Locked Message</p>
+    <h1>Enter Passcode</h1>
+    <p class="sub">A secret code only you know.</p>
+
+    <div class="pin-container" id="pinContainer">
+      <div class="pin-dots" id="pinDots">
+        <div class="pin-dot"></div>
+        <div class="pin-dot"></div>
+        <div class="pin-dot"></div>
+        <div class="pin-dot"></div>
+      </div>
+      <div class="error-msg" id="errorMsg"></div>
+
+      <div class="keypad" id="keypad">
+        <div class="key" data-k="1">1</div>
+        <div class="key" data-k="2">2</div>
+        <div class="key" data-k="3">3</div>
+        <div class="key" data-k="4">4</div>
+        <div class="key" data-k="5">5</div>
+        <div class="key" data-k="6">6</div>
+        <div class="key" data-k="7">7</div>
+        <div class="key" data-k="8">8</div>
+        <div class="key" data-k="9">9</div>
+        <div class="key action" id="clearKey">X</div>
+        <div class="key" data-k="0">0</div>
+        <div class="key action" id="backKey">←</div>
+      </div>
+
+      <div class="clue-box" id="clueBox"></div>
+    </div>
+  </div>
+</section>
+
+<section class="stage" id="loadingScreen">
+  <div class="glass-card fade-in">
+    <div class="lock-orbit"><div class="ring"></div></div>
+    <p style="font-size: 14px; letter-spacing: 0.05em; margin: 0;">Unlocking Message...</p>
+  </div>
+</section>
+
+<section class="stage" id="envelopeScreen">
+  <div class="glass-card fade-in">
+    <p class="eyebrow">Special Message</p>
+    <h2 style="font-family: 'Playfair Display', serif; font-size: 22px; margin: 0 0 16px 0;" id="envTitle">An Envelope for You</h2>
+    
+    <div class="envelope-wrap" id="envelopeWrap">
+      <div class="envelope-body">
+        <div class="envelope-pocket"></div>
+        <div class="envelope-flap"></div>
+      </div>
+    </div>
+    
+    <p style="font-size: 12px; color: var(--text-muted); margin-top: 16px;">Tap the envelope to open</p>
+  </div>
+</section>
+
+<section class="stage" id="letterScreen1">
+  <div class="fade-in" style="width: 100%;">
+    <div class="paper-torn">
+      <h3 id="letterTitle1">Flowers for My Children</h3>
+      <div id="letterContent1"></div>
+      <div class="handwriting" id="letterSign1">with love,</div>
+    </div>
+    <button class="btn-continue" id="toLetter2Btn">Next Letter →</button>
+  </div>
+</section>
+
+<section class="stage" id="letterScreen2">
+  <div class="fade-in" style="width: 100%;">
+    <div class="paper-torn">
+      <h3 id="letterTitle2">A Little Secret...</h3>
+      <div id="letterContent2"></div>
+      <div class="handwriting" id="letterSign2">always,</div>
+    </div>
+    <button class="btn-continue" id="toBouquetBtn">See the Surprise</button>
+  </div>
+</section>
+
+<section class="stage" id="bouquetScreen">
+  <div class="bouquet-card fade-in">
+    <p class="eyebrow">FOR MY CHILDREN</p>
+    <h2 id="bouquetTitle">Flowers for You</h2>
+    <p class="sub" id="bouquetSub">Because you deserve all the love in the world.</p>
+
+    <div class="svg-bouquet-wrap">
+      <svg viewBox="0 0 300 360" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M70 200 L150 340 L230 200 L250 120 L50 120 Z" fill="#354535" />
+        <path d="M80 190 L150 330 L220 190 L240 120 L60 120 Z" fill="#445644" />
+        <path d="M50 120 L150 340 L80 120 Z" fill="#2a382a" opacity="0.6"/>
+        <path d="M250 120 L150 340 L220 120 Z" fill="#2a382a" opacity="0.6"/>
+        
+        <circle cx="110" cy="110" r="22" fill="#586b58" />
+        <circle cx="150" cy="115" r="24" fill="#4b5d4b" />
+        <circle cx="190" cy="110" r="22" fill="#586b58" />
+        
+        <circle cx="90" cy="85" r="20" fill="#697d69" />
+        <circle cx="130" cy="80" r="25" fill="#586b58" />
+        <circle cx="170" cy="80" r="25" fill="#586b58" />
+        <circle cx="210" cy="85" r="20" fill="#697d69" />
+
+        <circle cx="110" cy="55" r="18" fill="#7a907a" />
+        <circle cx="150" cy="48" r="22" fill="#697d69" />
+        <circle cx="190" cy="55" r="18" fill="#7a907a" />
+
+        <path d="M140 48 A 10 10 0 0 1 160 48" stroke="#354535" stroke-width="2" fill="none"/>
+        <path d="M120 80 A 12 12 0 0 1 140 80" stroke="#2a382a" stroke-width="2" fill="none"/>
+        <path d="M160 80 A 12 12 0 0 1 180 80" stroke="#2a382a" stroke-width="2" fill="none"/>
+        <path d="M100 110 A 10 10 0 0 1 120 110" stroke="#2a382a" stroke-width="2" fill="none"/>
+        <path d="M140 115 A 12 12 0 0 1 160 115" stroke="#2a382a" stroke-width="2" fill="none"/>
+        <path d="M180 110 A 10 10 0 0 1 200 110" stroke="#2a382a" stroke-width="2" fill="none"/>
+
+        <path d="M135 230 C 145 235, 155 235, 165 230 L 170 280 L 150 250 L 130 280 Z" fill="#d4af37" opacity="0.85"/>
+        <circle cx="150" cy="232" r="6" fill="#f4efe2"/>
+      </svg>
+    </div>
+
+    <p class="final-quote" id="finalNote">"Thank you for being someone so kind, so caring, and so special."</p>
+  </div>
+</section>
+
+<script>
+/* ============================================================
+   ===================== CONFIGURATION ========================
+   ============================================================ */
+const CONFIG = {
+  pin: "0307", // 4-digit PIN
+
+  clues: [
+    "Clue: 3 July.",
+  ],
+
+  envelopeTitle: "A Little Surprise",
+  
+  // LETTER 1
+  letterTitle1: "Flowers for My Children",
+  letterParagraphs1: [
+    "Happy children's day! I hope this little surprise brings a smile to your face and reminds you of how much you are loved.",
+    "Shahan, Hiro, Jazziel, Atha, Terima kasih udah mau jadi anak ayah disini, tolong lebih lama lagi bareng ayah ya cuma kalian alesan ayah masih disini."
+  ],
+  signoff1: "with love,",
+
+  // LETTER 2
+  letterTitle2: "A Little Something More",
+  letterParagraphs2: [
+    "Ayah minta maaf belum bisa jadi ayah yang terbaik buat kalian, tapi ayah janji akan selalu berusaha jadi ayah yang lebih baik buat kalian.",
+    "Never forget that you are my everything, and I will always be here for you no matter what. Ayah sayang kalian, selalu."
+  ],
+  signoff2: "your daddy,",
+
+  // BOUQUET PAGE
+  bouquetTitle: "Flowers for You",
+  finalNote: "— Thank you for being someone so kind, so caring, and so special.",
+
+  musicSrc: "" // Enter mp3 link here if desired
+};
+
+/* ============================================================ */
+
+(function(){
+  // Initialize Configuration Text
+  document.getElementById('envTitle').textContent = CONFIG.envelopeTitle;
+  
+  // Render Letter 1
+  document.getElementById('letterTitle1').textContent = CONFIG.letterTitle1;
+  const letterBox1 = document.getElementById('letterContent1');
+  CONFIG.letterParagraphs1.forEach(t => {
+    const p = document.createElement('p');
+    p.textContent = t;
+    letterBox1.appendChild(p);
+  });
+  document.getElementById('letterSign1').textContent = CONFIG.signoff1;
+
+  // Render Letter 2
+  document.getElementById('letterTitle2').textContent = CONFIG.letterTitle2;
+  const letterBox2 = document.getElementById('letterContent2');
+  CONFIG.letterParagraphs2.forEach(t => {
+    const p = document.createElement('p');
+    p.textContent = t;
+    letterBox2.appendChild(p);
+  });
+  document.getElementById('letterSign2').textContent = CONFIG.signoff2;
+
+  // Final Bouquet Text
+  document.getElementById('bouquetTitle').textContent = CONFIG.bouquetTitle;
+  document.getElementById('finalNote').textContent = CONFIG.finalNote;
+
+  function showStage(id){
+    document.querySelectorAll('.stage').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  }
+
+  /* PIN Logic */
+  let entered = "";
+  let wrongCount = 0;
+  const dotsEl = document.querySelectorAll('.pin-dot');
+  const pinContainer = document.getElementById('pinContainer');
+  const errorMsg = document.getElementById('errorMsg');
+  const clueBox = document.getElementById('clueBox');
+
+  function renderDots(){
+    dotsEl.forEach((d,i) => d.classList.toggle('filled', i < entered.length));
+  }
+
+  function checkPin(){
+    if(entered === CONFIG.pin){
+      errorMsg.textContent = "";
+      setTimeout(startLoading, 200);
+    } else {
+      wrongCount++;
+      errorMsg.textContent = "Incorrect passcode, please try again.";
+      pinContainer.classList.add('shake');
+      setTimeout(() => pinContainer.classList.remove('shake'), 400);
+      entered = "";
+      renderDots();
+      if(wrongCount >= 2 && CONFIG.clues[0]){
+        clueBox.classList.add('show');
+        clueBox.textContent = CONFIG.clues[Math.min(wrongCount-2, CONFIG.clues.length-1)];
+      }
+    }
+  }
+
+  function addDigit(d){
+    if(entered.length >= 4) return;
+    entered += d;
+    renderDots();
+    if(entered.length === 4) setTimeout(checkPin, 150);
+  }
+
+  document.getElementById('keypad').addEventListener('click', (e) => {
+    const key = e.target.closest('.key');
+    if(!key) return;
+    if(key.dataset.k !== undefined) addDigit(key.dataset.k);
+  });
+  document.getElementById('clearKey').addEventListener('click', () => { entered=""; renderDots(); errorMsg.textContent=""; });
+  document.getElementById('backKey').addEventListener('click', () => { entered = entered.slice(0,-1); renderDots(); });
+
+  function startLoading(){
+    showStage('loadingScreen');
+    setTimeout(() => showStage('envelopeScreen'), 1500);
+  }
+
+  /* Envelope Logic: Click envelope -> Open animation -> Direct transition to Letter 1 */
+  const envelopeWrap = document.getElementById('envelopeWrap');
+  envelopeWrap.addEventListener('click', () => {
+    envelopeWrap.classList.add('opened');
+    setTimeout(() => {
+      showStage('letterScreen1');
+    }, 800); // 800ms gives time for flap opening animation
+  });
+
+  /* Navigation Buttons */
+  document.getElementById('toLetter2Btn').addEventListener('click', () => showStage('letterScreen2'));
+  document.getElementById('toBouquetBtn').addEventListener('click', () => showStage('bouquetScreen'));
+})();
+</script>
+</body>
+</html>
